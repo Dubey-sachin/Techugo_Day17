@@ -1,25 +1,45 @@
 const { io } = require("socket.io-client");
+const readline = require("readline");
 
-const socket = io("http://localhost:3000");
+const socket = io("http://localhost:3000"); // apna port yaha daalo
 
-socket.on("connect", () => {
-  console.log("Connected:", socket.id);
-
-  socket.emit("join_room", {
-    username: "raj",
-    room: "room1"
-  });
-
-  setTimeout(() => {
-    socket.emit("send_message", {
-      message: "Hello from client"
-    });
-  }, 2000);
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
 });
+
+let username = "";
+let room = "";
+
+rl.question("Enter username: ", (name) => {
+  username = name;
+
+  rl.question("Enter room: ", (rm) => {
+    room = rm;
+    socket.emit("join_room", { username, room });
+
+    console.log(`Joined room: ${room}`);
+    startChat();
+  });
+});
+
+function startChat() {
+  rl.on("line", (input) => {
+    socket.emit("send_message", { message: input });
+  });
+}
+
 
 socket.on("receive_message", (data) => {
-  console.log("Message:", data);
+  console.log(`\n${data.username}: ${data.message}`);
 });
 
-socket.on("user_joined", console.log);
-socket.on("user_left", console.log);
+
+socket.on("user_joined", (data) => {
+  console.log(`\n${data.message}`);
+});
+
+
+socket.on("user_left", (data) => {
+  console.log(`\n${data.message}`);
+});
